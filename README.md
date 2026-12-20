@@ -18,3 +18,6 @@
 - Гараж, разблокировка транспорта, улучшения и локальное сохранение.
 
 Проект находится в активной разработке; APK считается готовым только после успешной сборки и проверки workflow.
+
+
+Android builds run through GitHub Actions; a successful APK export is uploaded as a workflow artifact.
