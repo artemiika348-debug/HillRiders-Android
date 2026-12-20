@@ -17,7 +17,7 @@ jobs:
       - name: Install Android export dependencies
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y openjdk-17-jdk unzip
+          DEBIAN_FRONTEND=noninteractive apt-get install -y openjdk-17-jdk unzip curl ca-certificates
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
           export ANDROID_HOME=/usr/lib/android-sdk
           yes | sdkmanager --licenses >/dev/null || true
