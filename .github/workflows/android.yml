@@ -1,14 +1,9 @@
 name: Build Hill Riders Android
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - '**.gd'
-      - '**.tscn'
-      - 'project.godot'
-      - 'export_presets.cfg'
-      - '.github/workflows/android.yml'
 
 permissions:
   contents: read
@@ -26,11 +21,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Android packages
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Install Godot 4.3 and export templates
         run: |
@@ -43,7 +40,7 @@ jobs:
           cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
           echo "$HOME/godot" >> "$GITHUB_PATH"
 
-      - name: Import project
+      - name: Import and validate project
         run: godot --headless --editor --path . --quit
 
       - name: Export Android APK
