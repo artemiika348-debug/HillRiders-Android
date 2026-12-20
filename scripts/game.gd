@@ -27,6 +27,8 @@ var car_y = 300.0
 var car_vy = 0.0
 var car_angle = 0.0
 var angular_velocity = 0.0
+var driver_lean = 0.0
+var driver_lean_velocity = 0.0
 var camera_x = 0.0
 var airborne = false
 var crashed = false
@@ -102,6 +104,11 @@ func _physics_process(delta: float) -> void:
 			angular_velocity -= 1.4 * delta
 		car_angle += angular_velocity * delta
 		car_angle = wrapf(car_angle, -PI, PI)
+	# The driver reacts to chassis pitch, landing jolts and rough terrain.
+	var lean_target = clampf(-car_angle * 0.58 - angular_velocity * 0.28 - car_vy * 0.00075, -0.62, 0.62)
+	var lean_accel = (lean_target - driver_lean) * 24.0 - driver_lean_velocity * 7.5
+	driver_lean_velocity += lean_accel * delta
+	driver_lean += driver_lean_velocity * delta
 	camera_x = lerpf(camera_x, car_x - 260.0, delta * 3.0)
 	for i in range(pickups.size() - 1, -1, -1):
 		if pickups[i].distance_to(Vector2(car_x, car_y)) < 48.0:
@@ -175,7 +182,16 @@ func draw_vehicle(pos: Vector2, angle: float) -> void:
 	draw_set_transform(pos, angle)
 	draw_rect(Rect2(-39,-22,78,27),c)
 	draw_rect(Rect2(-19,-39,36,22),c.lightened(0.18))
-	draw_rect(Rect2(-13,-36,23,14),Color("#bce8f5"))
+	# A little helmeted driver sits in the cabin. His upper body lags behind
+	# the car body, then swings back when the suspension hits a bump.
+	draw_set_transform(Vector2(0.0, driver_lean * 13.0), driver_lean * 0.42)
+	draw_colored_polygon(PackedVector2Array([Vector2(-9,-25),Vector2(-6,-34),Vector2(5,-34),Vector2(9,-24),Vector2(7,-14),Vector2(-7,-14)]), Color("#263b50"))
+	draw_line(Vector2(-6,-22),Vector2(7,-25),Color("#e9b18a"),4.0)
+	draw_circle(Vector2(-1,-35),8.0,Color("#f0bd91"))
+	draw_arc(Vector2(-1,-36),8.0,PI,TAU,16,Color("#202b39"),5.0)
+	draw_line(Vector2(-7,-40),Vector2(5,-40),Color("#f4d45e"),3.0)
+	draw_set_transform(pos, angle)
+	draw_rect(Rect2(-13,-36,23,14),Color("#bce8f5",0.58))
 	draw_circle(Vector2(-25,7),14,Color("#252a32"))
 	draw_circle(Vector2(25,7),14,Color("#252a32"))
 	draw_circle(Vector2(-25,7),6,Color("#c6cbd0"))
@@ -300,6 +316,8 @@ func start_run() -> void:
 	car_vy=0
 	car_angle=0
 	angular_velocity=0
+	driver_lean=0.0
+	driver_lean_velocity=0.0
 	airborne=false
 	crashed=false
 	message=""
