@@ -329,13 +329,26 @@ func save_game() -> void:
 		f.store_var({"coins":coins,"best":best_distance,"upgrades":upgrades,"unlocked":unlocked,"vehicle":vehicle_index,"map":map_index})
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH): return
-	var f=FileAccess.open(SAVE_PATH,FileAccess.READ)
-	var d=f.get_var()
-	if typeof(d)==TYPE_DICTIONARY:
-		coins=int(d.get("coins",0))
-		best_distance=float(d.get("best",0))
-		upgrades=d.get("upgrades",upgrades)
-		unlocked=d.get("unlocked",unlocked)
-		vehicle_index=int(d.get("vehicle",0))
-		map_index=int(d.get("map",0))
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var data = file.get_var()
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	coins = maxi(0, int(data.get("coins", 0)))
+	best_distance = maxf(0.0, float(data.get("best", 0.0)))
+	var saved_upgrades = data.get("upgrades", upgrades)
+	if saved_upgrades is Array and saved_upgrades.size() == upgrades.size():
+		for i in range(upgrades.size()):
+			upgrades[i] = clampi(int(saved_upgrades[i]), 0, 5)
+	var saved_unlocked = data.get("unlocked", unlocked)
+	if saved_unlocked is Array and saved_unlocked.size() == unlocked.size():
+		for i in range(unlocked.size()):
+			unlocked[i] = bool(saved_unlocked[i])
+	unlocked[0] = true
+	vehicle_index = clampi(int(data.get("vehicle", 0)), 0, VEHICLES.size() - 1)
+	map_index = clampi(int(data.get("map", 0)), 0, MAPS.size() - 1)
+	if not unlocked[vehicle_index]:
+		vehicle_index = 0
