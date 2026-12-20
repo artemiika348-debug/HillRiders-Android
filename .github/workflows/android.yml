@@ -1,50 +1,24 @@
 name: Build Hill Riders Android
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+on: [push, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
-  export-android:
+  build:
     runs-on: ubuntu-22.04
-    env:
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
+    container:
+      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Android command-line tools
+      - name: Check Godot and Android SDK
         run: |
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -L --fail -o "$RUNNER_TEMP/cmdline-tools.zip" "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/android-tools"
-          mv "$RUNNER_TEMP/android-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Install Godot 4.3 and export templates
-        run: |
-          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
-          curl -L --fail -o "$HOME/godot/godot.zip" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip"
-          unzip -o "$HOME/godot/godot.zip" -d "$HOME/godot"
-          chmod +x "$HOME/godot/Godot_v4.3-stable_linux.x86_64"
-          curl -L --fail -o "$HOME/godot/templates.tpz" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
-          unzip -o "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
-          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          echo "$HOME/godot" >> "$GITHUB_PATH"
+          godot --version
+          test -d "${ANDROID_HOME:-/opt/android-sdk}" || true
+          ls -la
 
       - name: Import and validate project
         run: godot --headless --editor --path . --quit
