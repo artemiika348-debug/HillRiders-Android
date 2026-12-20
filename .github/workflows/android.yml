@@ -42,10 +42,16 @@ jobs:
       - name: Import and validate project
         run: godot --headless --editor --path . --quit
 
-      - name: Export Android APK
+      - name: Diagnose Android SDK and export APK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls -la /usr/lib/android-sdk || true
+          ls -la /usr/lib/android-sdk/platform-tools /usr/lib/android-sdk/platforms /usr/lib/android-sdk/build-tools || true
+          ls -la /opt/android-sdk || true
+          find "$HOME/.local/share/godot/export_templates" -maxdepth 2 -type f -name 'android_debug.apk' -o -name 'android_release.apk'
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/HillRiders.apk
+          godot --headless --verbose --path . --export-debug "Android" build/HillRiders.apk
           test -s build/HillRiders.apk
 
       - name: Upload APK
